@@ -1,0 +1,8 @@
+# Caddy automatycznie pobiera i odnawia certyfikat HTTPS (Let's Encrypt) dla domeny z .env
+{$DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 10MB
+	}
+	reverse_proxy app:8000
+}

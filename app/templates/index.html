@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Generator danych testowych</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧪</text></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <h1>🧪 Generator danych testowych</h1>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="quick">Szybki generator</button>
+    <button class="tab" data-tab="records">Rekordy i eksport</button>
+    <button class="tab" data-tab="edge">Wartości brzegowe</button>
+    <button class="tab" data-tab="files">Pliki</button>
+    <button class="tab" data-tab="validator">Walidator</button>
+  </nav>
+  <a class="api-link" href="/docs" target="_blank" title="Dokumentacja REST API (Swagger)">API ↗</a>
+</header>
+
+<main>
+  <!-- ============================================================ SZYBKI -->
+  <section id="tab-quick" class="panel active">
+    <div class="toolbar">
+      <button class="primary" id="quick-all">🎲 Generuj nową osobę</button>
+      <label>Format daty
+        <select id="quick-date-format"><option value="iso">RRRR-MM-DD</option><option value="pl">DD.MM.RRRR</option></select>
+      </label>
+      <span class="muted">Kliknij wartość, żeby ją skopiować. Przełącznik <b>✗</b> generuje wartość celowo niepoprawną.</span>
+    </div>
+    <div id="quick-grid" class="quick-grid"></div>
+  </section>
+
+  <!-- ============================================================ REKORDY -->
+  <section id="tab-records" class="panel">
+    <div class="records-layout">
+      <aside class="card">
+        <h2>Pola</h2>
+        <div class="row small">
+          <button class="link" id="rec-select-all">zaznacz wszystkie</button> ·
+          <button class="link" id="rec-select-none">odznacz</button>
+        </div>
+        <div id="rec-fields"></div>
+      </aside>
+      <div class="records-main">
+        <div class="card">
+          <h2>Ustawienia</h2>
+          <div class="form-grid">
+            <label>Liczba rekordów <input type="number" id="rec-count" value="10" min="1" max="{{ max_records }}"></label>
+            <label>Seed <span class="muted">(puste = losowy; wpisany = te same dane za każdym razem)</span>
+              <span class="inline"><input type="number" id="rec-seed" placeholder="losowy" min="1">
+              <button type="button" id="rec-seed-clear" title="Wyczyść seed (dane znów będą losowe)">✕</button></span></label>
+            <label>Wiek od <input type="number" id="rec-min-age" value="18" min="0" max="120"></label>
+            <label>Wiek do <input type="number" id="rec-max-age" value="80" min="0" max="120"></label>
+            <label>Format daty
+              <select id="rec-date-format"><option value="iso">RRRR-MM-DD</option><option value="pl">DD.MM.RRRR</option></select></label>
+            <label>Długość hasła <input type="number" id="rec-pwd-len" value="12" min="4" max="128"></label>
+            <label>Format pliku
+              <select id="rec-format">
+                <option value="csv">CSV</option><option value="xlsx">Excel (XLSX)</option>
+                <option value="json">JSON</option><option value="sql">SQL INSERT</option>
+              </select></label>
+            <label>Nagłówki kolumn
+              <select id="rec-headers"><option value="keys">techniczne (pesel, first_name)</option><option value="labels">polskie (PESEL, Imię)</option></select></label>
+            <label class="opt-csv">Separator CSV
+              <select id="rec-delimiter"><option value=";">średnik ;</option><option value=",">przecinek ,</option><option value="&#9;">tabulator</option><option value="|">pionowa kreska |</option></select></label>
+            <label class="opt-sql hidden">Nazwa tabeli SQL <input type="text" id="rec-table" value="test_data"></label>
+          </div>
+          <div class="toolbar">
+            <button id="rec-preview" title="Losuje nowy seed i pokazuje nowe dane">🎲 Nowy podgląd</button>
+            <button id="rec-pin-seed" hidden title="Wpisuje seed ostatniego podglądu w pole Seed – plik będzie miał te same dane">📌 Użyj seeda tego podglądu</button>
+            <button class="primary" id="rec-download">⬇ Pobierz plik</button>
+            <span id="rec-status" class="muted"></span>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Szablony</h2>
+          <div class="toolbar">
+            <select id="tpl-list"><option value="">— wybierz zapisany szablon —</option></select>
+            <button id="tpl-load">Wczytaj</button>
+            <button id="tpl-delete" class="danger">Usuń</button>
+            <span class="sep"></span>
+            <input type="text" id="tpl-name" placeholder="nazwa nowego szablonu">
+            <button id="tpl-save">💾 Zapisz bieżące ustawienia</button>
+          </div>
+        </div>
+        <div class="card" id="rec-preview-card" hidden>
+          <h2>Podgląd <span class="muted" id="rec-preview-info"></span></h2>
+          <div class="table-wrap"><table id="rec-table-preview"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ BRZEGOWE -->
+  <section id="tab-edge" class="panel">
+    <div class="card">
+      <div class="edge-forms">
+        <form id="edge-strings" class="edge-form">
+          <h3>Pole tekstowe</h3>
+          <label>Min. długość <input type="number" name="min_length" value="1" min="0"></label>
+          <label>Maks. długość <input type="number" name="max_length" value="50" min="0" max="100000"></label>
+          <button class="primary">Generuj</button>
+        </form>
+        <form id="edge-numbers" class="edge-form">
+          <h3>Pole liczbowe</h3>
+          <label>Minimum <input type="number" name="min_value" value="0" step="any"></label>
+          <label>Maksimum <input type="number" name="max_value" value="100" step="any"></label>
+          <label>Miejsca po przecinku <input type="number" name="decimals" value="0" min="0" max="6"></label>
+          <button class="primary">Generuj</button>
+        </form>
+        <form id="edge-dates" class="edge-form">
+          <h3>Pole daty</h3>
+          <label>Wiek graniczny (opcjonalnie) <input type="number" name="age_limit" value="18" min="1" max="120"></label>
+          <button class="primary">Generuj</button>
+        </form>
+      </div>
+    </div>
+    <div class="card" id="edge-result-card" hidden>
+      <div class="toolbar"><input type="search" id="edge-filter" placeholder="Filtruj…"><span class="muted">Kliknij wartość, żeby ją skopiować. Niewidoczne znaki pokazano jako ⟨U+…⟩.</span></div>
+      <div class="table-wrap"><table id="edge-table" class="edge-table"></table></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ PLIKI -->
+  <section id="tab-files" class="panel">
+    <div class="card files-card">
+      <h2>Plik o zadanym rozmiarze</h2>
+      <form id="file-form" class="form-grid">
+        <label>Format <select name="format" id="file-format"></select></label>
+        <label>Rozmiar
+          <span class="inline"><input type="number" name="size" value="1" min="0" step="any" required>
+          <select name="unit"><option>B</option><option selected>KB</option><option>MB</option><option>GB</option></select></span>
+        </label>
+        <label class="img-only">Szerokość (px) <input type="number" name="width" value="800" min="16" max="8000"></label>
+        <label class="img-only">Wysokość (px) <input type="number" name="height" value="600" min="16" max="8000"></label>
+        <label class="wide">Nazwa pliku <span class="muted">(opcjonalnie – np. z polskimi znakami, spacjami lub innym rozszerzeniem niż zawartość)</span>
+          <input type="text" name="filename" placeholder="automatyczna"></label>
+        <div class="wide toolbar">
+          <button class="primary">⬇ Generuj i pobierz</button>
+          <span class="muted">Limit: {{ max_file_mb }} MB · 1 KB = 1024 B</span>
+        </div>
+      </form>
+      <div class="presets">
+        <span class="muted">Szybkie rozmiary:</span>
+        <button data-size="0" data-unit="B">0 B (pusty)</button>
+        <button data-size="1" data-unit="KB">1 KB</button>
+        <button data-size="100" data-unit="KB">100 KB</button>
+        <button data-size="1" data-unit="MB">1 MB</button>
+        <button data-size="5" data-unit="MB">5 MB</button>
+        <button data-size="10" data-unit="MB">10 MB</button>
+        <button data-size="25" data-unit="MB">25 MB</button>
+      </div>
+      <p class="hint">💡 Test limitu uploadu: jeśli limit wynosi 5 MB, wygeneruj <code>5242880 B</code> (dokładnie limit) i <code>5242881 B</code> (limit + 1 bajt).</p>
+      <div id="file-status" class="status"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ WALIDATOR -->
+  <section id="tab-validator" class="panel">
+    <div class="card validator-card">
+      <h2>Sprawdź poprawność numeru</h2>
+      <form id="val-form" class="toolbar">
+        <select id="val-type"><option value="auto">Rozpoznaj automatycznie</option></select>
+        <input type="text" id="val-value" placeholder="np. PESEL, NIP, REGON, IBAN, nr karty, nr dowodu…" autocomplete="off">
+        <button class="primary">Sprawdź</button>
+      </form>
+      <div id="val-result"></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status"></div>
+<script src="{{ url_for('static', path='app.js') }}"></script>
+</body>
+</html>
